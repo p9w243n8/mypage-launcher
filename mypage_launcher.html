@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>企業マイページランチャー</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f0f4ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MyPage">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4ff;
+    --surface: #ffffff;
+    --border: #dde3f5;
+    --accent: #2563eb;
+    --accent-light: #eff6ff;
+    --accent2: #e53e3e;
+    --accent2-light: #fff5f5;
+    --text: #1a1f36;
+    --muted: #8892b0;
+    --shadow: 0 2px 12px rgba(37,99,235,0.08);
+    --shadow-hover: 0 4px 20px rgba(37,99,235,0.16);
+    --green: #16a34a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 60px 20px 120px;
+    background-image:
+      radial-gradient(ellipse at 15% 15%, rgba(37,99,235,0.06) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 85%, rgba(139,92,246,0.05) 0%, transparent 55%);
+  }
+
+  header { text-align: center; margin-bottom: 48px; animation: fadeDown 0.6s ease both; }
+  .logo-wrap { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .logo-icon {
+    width: 40px; height: 40px; background: var(--accent); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+  }
+  header h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(20px, 4vw, 28px);
+    letter-spacing: 0.06em; color: var(--accent); text-transform: uppercase;
+  }
+  header p { color: var(--muted); margin-top: 6px; font-size: 13px; font-weight: 300; }
+
+  .container { width: 100%; max-width: 680px; }
+
+  /* SEARCH */
+  .search-wrap { position: relative; animation: fadeDown 0.6s 0.1s ease both; }
+  .search-wrap input {
+    width: 100%; background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 16px 52px 16px 20px; font-size: 15px;
+    color: var(--text); font-family: 'Noto Sans JP', sans-serif; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s; box-shadow: var(--shadow);
+  }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.1), var(--shadow); }
+  .search-icon {
+    position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none; font-size: 18px;
+  }
+
+  /* RESULTS */
+  .results { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* CARD */
+  .card {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .card:hover { border-color: var(--accent); box-shadow: var(--shadow-hover); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card-info { flex: 1; min-width: 0; }
+  .card-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .card-url {
+    font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace;
+    margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  .go-btn {
+    background: var(--accent); color: #fff; border: none; border-radius: 7px;
+    padding: 7px 14px; font-size: 12px; font-weight: 700;
+    font-family: 'Space Mono', monospace; cursor: pointer; text-decoration: none;
+    display: inline-block; transition: opacity 0.15s, transform 0.1s;
+  }
+  .go-btn:hover { opacity: 0.88; transform: scale(1.03); }
+  .del-btn {
+    background: none; border: 1.5px solid #fca5a5; color: var(--accent2);
+    border-radius: 7px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    transition: background 0.15s; line-height: 1;
+  }
+  .del-btn:hover { background: var(--accent2-light); border-color: var(--accent2); }
+
+  /* CREDENTIALS */
+  .cred-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .cred-box { background: var(--bg); border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 12px; }
+  .cred-label {
+    font-size: 10px; color: var(--muted); font-family: 'Space Mono', monospace;
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 5px;
+  }
+  .cred-value-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .cred-value {
+    font-size: 13px; font-family: 'Space Mono', monospace; color: var(--text);
+    font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+  }
+  .cred-value.masked { letter-spacing: 0.2em; color: var(--muted); }
+  .cred-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .icon-btn {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 15px; padding: 3px 5px; border-radius: 4px;
+    transition: color 0.15s, background 0.15s; line-height: 1;
+  }
+  .icon-btn:hover { color: var(--accent); background: var(--accent-light); }
+
+  /* ADD NEW */
+  .add-new {
+    background: var(--surface); border: 1.5px dashed var(--border);
+    border-radius: 12px; padding: 20px 18px; margin-top: 16px; box-shadow: var(--shadow);
+  }
+  .add-new h3 { font-size: 13px; color: var(--muted); font-weight: 400; margin-bottom: 12px; }
+  .add-new h3 span { color: var(--accent); font-weight: 700; }
+  .add-form { display: flex; flex-direction: column; gap: 10px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .add-form input {
+    background: var(--bg); border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 12px 16px; font-size: 14px; color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s; width: 100%;
+  }
+  .add-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); background: #fff; }
+  .add-form input::placeholder { color: var(--muted); font-size: 13px; }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 42px; }
+  .pw-toggle {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 16px; transition: color 0.15s; line-height: 1;
+  }
+  .pw-toggle:hover { color: var(--accent); }
+  .add-btn {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 13px; font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif; transition: opacity 0.15s, transform 0.1s;
+    letter-spacing: 0.05em; box-shadow: 0 4px 12px rgba(37,99,235,0.25);
+  }
+  .add-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  /* ALL COMPANIES */
+  .all-section { margin-top: 40px; animation: fadeUp 0.6s 0.2s ease both; }
+  .all-section h2 {
+    font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace;
+    letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .all-section h2::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .company-list { display: flex; flex-direction: column; gap: 10px; }
+  .empty-msg { color: var(--muted); font-size: 13px; text-align: center; padding: 40px; }
+
+  /* CONFIRM DIALOG */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(26,31,54,0.3);
+    backdrop-filter: blur(4px); z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dialog {
+    background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px;
+    padding: 28px 32px; max-width: 340px; width: 90%;
+    box-shadow: 0 20px 60px rgba(37,99,235,0.15); text-align: center;
+    animation: scaleIn 0.2s ease;
+  }
+  .dialog-icon { font-size: 36px; margin-bottom: 12px; }
+  .dialog h3 { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .dialog p { font-size: 13px; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+  .dialog-btns { display: flex; gap: 10px; }
+  .dialog-btns button {
+    flex: 1; padding: 11px; border-radius: 8px; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: 'Noto Sans JP', sans-serif; border: none; transition: opacity 0.15s;
+  }
+  .btn-cancel { background: var(--bg); color: var(--muted); border: 1.5px solid var(--border) !important; }
+  .btn-delete { background: var(--accent2); color: #fff; box-shadow: 0 4px 12px rgba(229,62,62,0.2); }
+  .btn-cancel:hover, .btn-delete:hover { opacity: 0.85; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text); color: #fff; padding: 12px 24px; border-radius: 100px;
+    font-size: 13px; font-weight: 700; font-family: 'Space Mono', monospace;
+    transition: transform 0.3s ease; pointer-events: none; z-index: 300; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { background: var(--green); }
+  .toast.error { background: var(--accent2); }
+
+  /* PWA Banner */
+  .pwa-banner {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+    border-top: 1.5px solid var(--border); padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: 0 -4px 20px rgba(37,99,235,0.1); z-index: 150;
+  }
+  .pwa-banner p { font-size: 13px; color: var(--text); line-height: 1.5; }
+  .pwa-banner p strong { color: var(--accent); }
+  .pwa-banner-btns { display: flex; gap: 8px; flex-shrink: 0; }
+  .pwa-install-btn {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 16px; font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif; white-space: nowrap;
+  }
+  .pwa-dismiss-btn {
+    background: none; border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; font-size: 12px; color: var(--muted); cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(10px);  } to { opacity:1; transform:translateY(0); } }
+  @keyframes scaleIn  { from { opacity:0; transform:scale(0.9); } to { opacity:1; transform:scale(1); } }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 480px) {
+    .cred-row, .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo-icon">🚀</div>
+    <h1>MYPAGE LAUNCHER</h1>
+  </div>
+  <p>企業マイページへ素早くアクセス</p>
+</header>
+
+<div class="container">
+  <div class="search-wrap">
+    <input type="text" id="searchInput" placeholder="企業名を入力して検索..." autocomplete="off" />
+    <span class="search-icon">🔍</span>
+  </div>
+
+  <div class="results" id="searchResults"></div>
+
+  <div class="add-new hidden" id="addNew">
+    <h3>新規登録 <span id="addLabel"></span></h3>
+    <div class="add-form">
+      <input type="text" id="newName" placeholder="企業名" />
+      <input type="url"  id="newUrl"  placeholder="マイページURL（https://...）" />
+      <div class="form-row">
+        <input type="text" id="newId" placeholder="ID（任意）" autocomplete="off" />
+        <div class="pw-wrap">
+          <input type="password" id="newPw" placeholder="パスワード（任意）" autocomplete="new-password" />
+          <button class="pw-toggle" type="button" id="newPwToggle">👁</button>
+        </div>
+      </div>
+      <button class="add-btn" id="addBtn">＋ 登録する</button>
+    </div>
+  </div>
+
+  <div class="all-section" id="allSection">
+    <h2>登録済み企業</h2>
+    <div class="company-list" id="companyList"></div>
+  </div>
+</div>
+
+<!-- Confirm Delete Dialog -->
+<div class="overlay hidden" id="confirmOverlay">
+  <div class="dialog">
+    <div class="dialog-icon">🗑️</div>
+    <h3>削除の確認</h3>
+    <p id="confirmMsg"></p>
+    <div class="dialog-btns">
+      <button class="btn-cancel" id="cancelDeleteBtn">キャンセル</button>
+      <button class="btn-delete" id="confirmDeleteBtn">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- PWA Install Banner -->
+<div class="pwa-banner hidden" id="pwaBanner">
+  <p>📱 <strong>ホーム画面に追加</strong>して<br>アプリのように使えます</p>
+  <div class="pwa-banner-btns">
+    <button class="pwa-dismiss-btn" id="pwaDismiss">後で</button>
+    <button class="pwa-install-btn" id="pwaInstall">追加する</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ─── ストレージ ─── */
+  var STORAGE_KEY = 'mypage_companies';
+
+  function sortJa(arr) {
+    return arr.slice().sort(function (a, b) {
+      return a.name.localeCompare(b.name, 'ja');
+    });
+  }
+
+  function loadCompanies() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var arr = raw ? JSON.parse(raw) : [
+        { name: '〇〇株式会社', url: 'https://example.com/mypage', id: 'your_id', pw: 'your_password' },
+        { name: '△△コーポレーション', url: 'https://example.co.jp/mypage', id: '', pw: '' },
+      ];
+      return sortJa(arr);
+    } catch (e) { return []; }
+  }
+
+  function saveCompanies(arr) {
+    var sorted = sortJa(arr);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
+    return sorted;
+  }
+
+  /* ─── 状態 ─── */
+  var companies = loadCompanies();
+  var query = '';
+  var deleteTarget = null;
+  var deferredPrompt = null;
+
+  /* ─── DOM refs ─── */
+  var searchInput    = document.getElementById('searchInput');
+  var searchResults  = document.getElementById('searchResults');
+  var addNewEl       = document.getElementById('addNew');
+  var addLabelEl     = document.getElementById('addLabel');
+  var allSection     = document.getElementById('allSection');
+  var companyList    = document.getElementById('companyList');
+  var confirmOverlay = document.getElementById('confirmOverlay');
+  var confirmMsg     = document.getElementById('confirmMsg');
+  var pwaBanner      = document.getElementById('pwaBanner');
+
+  /* ─── ユーティリティ ─── */
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg, type) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (type ? ' ' + type : '');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.className = 'toast'; }, 2500);
+  }
+
+  function highlight(text, q) {
+    if (!q) return esc(text);
+    var safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return esc(text).replace(
+      new RegExp('(' + safeQ + ')', 'gi'),
+      '<mark style="background:rgba(37,99,235,0.15);color:var(--accent);border-radius:2px;padding:0 2px">$1</mark>'
+    );
+  }
+
+  function copyToClipboard(text, btn) {
+    navigator.clipboard.writeText(text).then(function () {
+      var orig = btn.textContent;
+      btn.textContent = '✅';
+      setTimeout(function () { btn.textContent = orig; }, 1500);
+    }).catch(function () {
+      showToast('コピーできませんでした');
+    });
+  }
+
+  /* ─── 認証情報ブロック生成 ─── */
+  function makeCredRow(company) {
+    var hasId = company.id && company.id.trim();
+    var hasPw = company.pw && company.pw.trim();
+    if (!hasId && !hasPw) return null;
+
+    var row = document.createElement('div');
+    row.className = 'cred-row';
+
+    /* ID ボックス */
+    var idBox = document.createElement('div');
+    if (hasId) {
+      idBox.className = 'cred-box';
+
+      var idLabel = document.createElement('div');
+      idLabel.className = 'cred-label';
+      idLabel.textContent = 'ID';
+      idBox.appendChild(idLabel);
+
+      var idVRow = document.createElement('div');
+      idVRow.className = 'cred-value-row';
+
+      var idSpan = document.createElement('span');
+      idSpan.className = 'cred-value';
+      idSpan.textContent = company.id;
+
+      var idBtns = document.createElement('div');
+      idBtns.className = 'cred-btns';
+
+      var idCopyBtn = document.createElement('button');
+      idCopyBtn.className = 'icon-btn';
+      idCopyBtn.title = 'コピー';
+      idCopyBtn.textContent = '📋';
+      (function (val, btn) {
+        btn.addEventListener('click', function () { copyToClipboard(val, btn); });
+      }(company.id, idCopyBtn));
+
+      idBtns.appendChild(idCopyBtn);
+      idVRow.appendChild(idSpan);
+      idVRow.appendChild(idBtns);
+      idBox.appendChild(idVRow);
+    }
+    row.appendChild(idBox);
+
+    /* PW ボックス */
+    var pwBox = document.createElement('div');
+    if (hasPw) {
+      pwBox.className = 'cred-box';
+
+      var pwLabel = document.createElement('div');
+      pwLabel.className = 'cred-label';
+      pwLabel.textContent = 'PASSWORD';
+      pwBox.appendChild(pwLabel);
+
+      var pwVRow = document.createElement('div');
+      pwVRow.className = 'cred-value-row';
+
+      var pwSpan = document.createElement('span');
+      pwSpan.className = 'cred-value masked';
+      pwSpan.textContent = '••••••••';
+
+      var pwBtns = document.createElement('div');
+      pwBtns.className = 'cred-btns';
+
+      /* 表示切替 */
+      var eyeBtn = document.createElement('button');
+      eyeBtn.className = 'icon-btn';
+      eyeBtn.title = '表示';
+      eyeBtn.textContent = '👁';
+      var revealed = false;
+      (function (pw, span, btn) {
+        btn.addEventListener('click', function () {
+          revealed = !revealed;
+          span.textContent = revealed ? pw : '••••••••';
+          span.className = revealed ? 'cred-value' : 'cred-value masked';
+          btn.textContent = revealed ? '🙈' : '👁';
+          btn.title = revealed ? '隠す' : '表示';
+        });
+      }(company.pw, pwSpan, eyeBtn));
+
+      /* コピー */
+      var pwCopyBtn = document.createElement('button');
+      pwCopyBtn.className = 'icon-btn';
+      pwCopyBtn.title = 'コピー';
+      pwCopyBtn.textContent = '📋';
+      (function (val, btn) {
+        btn.addEventListener('click', function () { copyToClipboard(val, btn); });
+      }(company.pw, pwCopyBtn));
+
+      pwBtns.appendChild(eyeBtn);
+      pwBtns.appendChild(pwCopyBtn);
+      pwVRow.appendChild(pwSpan);
+      pwVRow.appendChild(pwBtns);
+      pwBox.appendChild(pwVRow);
+    }
+    row.appendChild(pwBox);
+
+    return row;
+  }
+
+  /* ─── カード生成 ─── */
+  function makeCard(company, nameHTML) {
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var top = document.createElement('div');
+    top.className = 'card-top';
+
+    var info = document.createElement('div');
+    info.className = 'card-info';
+
+    var nameEl = document.createElement('div');
+    nameEl.className = 'card-name';
+    nameEl.innerHTML = nameHTML;
+
+    var urlEl = document.createElement('div');
+    urlEl.className = 'card-url';
+    urlEl.textContent = company.url;
+
+    info.appendChild(nameEl);
+    info.appendChild(urlEl);
+
+    var actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    var openBtn = document.createElement('a');
+    openBtn.className = 'go-btn';
+    openBtn.href = company.url;
+    openBtn.target = '_blank';
+    openBtn.rel = 'noopener';
+    openBtn.textContent = 'OPEN ↗';
+
+    var delBtn = document.createElement('button');
+    delBtn.className = 'del-btn';
+    delBtn.textContent = '🗑';
+    (function (name) {
+      delBtn.addEventListener('click', function () { askDelete(name); });
+    }(company.name));
+
+    actions.appendChild(openBtn);
+    actions.appendChild(delBtn);
+    top.appendChild(info);
+    top.appendChild(actions);
+    card.appendChild(top);
+
+    var credRow = makeCredRow(company);
+    if (credRow) card.appendChild(credRow);
+
+    return card;
+  }
+
+  /* ─── 検索レンダリング ─── */
+  function renderSearch() {
+    searchResults.innerHTML = '';
+    addNewEl.classList.add('hidden');
+    allSection.classList.remove('hidden');
+
+    if (!query) return;
+    allSection.classList.add('hidden');
+
+    var matched = companies.filter(function (c) {
+      return c.name.toLowerCase().indexOf(query.toLowerCase()) !== -1;
+    });
+
+    matched.forEach(function (company) {
+      searchResults.appendChild(makeCard(company, highlight(company.name, query)));
+    });
+
+    var exact = companies.some(function (c) { return c.name === query; });
+    if (!exact) {
+      addLabelEl.textContent = '「' + query + '」';
+      document.getElementById('newName').value = query;
+      addNewEl.classList.remove('hidden');
+    }
+  }
+
+  /* ─── 一覧レンダリング ─── */
+  function renderList() {
+    companyList.innerHTML = '';
+    if (!companies.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty-msg';
+      empty.textContent = 'まだ企業が登録されていません';
+      companyList.appendChild(empty);
+      return;
+    }
+    companies.forEach(function (company) {
+      companyList.appendChild(makeCard(company, esc(company.name)));
+    });
+  }
+
+  function render() {
+    renderSearch();
+    renderList();
+  }
+
+  /* ─── 削除 ─── */
+  function askDelete(name) {
+    deleteTarget = name;
+    confirmMsg.innerHTML =
+      '<strong>' + esc(name) + '</strong> を削除しますか？<br>' +
+      '<span style="font-size:12px">この操作は元に戻せません。</span>';
+    confirmOverlay.classList.remove('hidden');
+  }
+
+  document.getElementById('cancelDeleteBtn').addEventListener('click', function () {
+    deleteTarget = null;
+    confirmOverlay.classList.add('hidden');
+  });
+
+  document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
+    if (!deleteTarget) return;
+    var target = deleteTarget;
+    companies = saveCompanies(companies.filter(function (c) { return c.name !== target; }));
+    deleteTarget = null;
+    confirmOverlay.classList.add('hidden');
+    render();
+    showToast('削除しました', 'error');
+  });
+
+  confirmOverlay.addEventListener('click', function (e) {
+    if (e.target === confirmOverlay) {
+      deleteTarget = null;
+      confirmOverlay.classList.add('hidden');
+    }
+  });
+
+  /* ─── 追加 ─── */
+  document.getElementById('addBtn').addEventListener('click', function () {
+    var name = document.getElementById('newName').value.trim();
+    var url  = document.getElementById('newUrl').value.trim();
+    var id   = document.getElementById('newId').value.trim();
+    var pw   = document.getElementById('newPw').value.trim();
+
+    if (!name) { showToast('企業名を入力してください'); return; }
+    if (!url || url.indexOf('http') !== 0) { showToast('正しいURLを入力してください'); return; }
+    if (companies.some(function (c) { return c.name === name; })) {
+      showToast('すでに登録済みです'); return;
+    }
+
+    companies = saveCompanies(companies.concat([{ name: name, url: url, id: id, pw: pw }]));
+    document.getElementById('newUrl').value = '';
+    document.getElementById('newId').value  = '';
+    document.getElementById('newPw').value  = '';
+    searchInput.value = '';
+    query = '';
+    render();
+    showToast(name + ' を登録しました ✓', 'success');
+  });
+
+  /* ─── 登録フォームのパスワード表示切替 ─── */
+  document.getElementById('newPwToggle').addEventListener('click', function () {
+    var inp = document.getElementById('newPw');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    this.textContent = inp.type === 'password' ? '👁' : '🙈';
+  });
+
+  /* ─── 検索入力 ─── */
+  searchInput.addEventListener('input', function () {
+    query = searchInput.value.trim();
+    render();
+  });
+
+  /* ─── PWA ─── */
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!localStorage.getItem('pwa_dismissed')) {
+      setTimeout(function () { pwaBanner.classList.remove('hidden'); }, 1500);
+    }
+  });
+
+  document.getElementById('pwaInstall').addEventListener('click', function () {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () {
+        deferredPrompt = null;
+        pwaBanner.classList.add('hidden');
+      });
+    } else {
+      showToast('ブラウザのメニュー →「ホーム画面に追加」から追加できます');
+      pwaBanner.classList.add('hidden');
+    }
+  });
+
+  document.getElementById('pwaDismiss').addEventListener('click', function () {
+    localStorage.setItem('pwa_dismissed', '1');
+    pwaBanner.classList.add('hidden');
+  });
+
+  /* ─── 初期描画 ─── */
+  render();
+}());
+</script>
+</body>
+</html>
